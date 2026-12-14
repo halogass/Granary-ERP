@@ -175,3 +175,44 @@ async fn a_deal_value_is_kept_exactly_and_nan_is_refused() {
     assert_eq!(r.status, 422, "{}", r.text());
     assert_eq!(r.json()["errors"][0]["field"], "value", "{}", r.text());
 }
+
+#[tokio::test]
+async fn the_contact_list_names_each_organization() {
+    let app = app(TAG);
+    let _g = app.serial().await;
+    let sa = app.superadmin().await;
+    let org_name = u("Listed Org");
+    let r = app
+        .post(&sa.token, "/api/v1/crm/organizations", json!({"name": org_name}))
+        .await;
+    assert_eq!(r.status, 201, "{}", r.text());
+    let org_id = r.json()["id"].as_str().unwrap().to_string();
+    let first = u("Withorg");
+    let r = app
+        .post(
+            &sa.token,
+            "/api/v1/crm/contacts",
+            json!({"first_name": first, "organization_id": org_id}),
+        )
+        .await;
+    assert_eq!(r.status, 201, "{}", r.text());
+    let loner = u("Noorg");
+    let r = app
+        .post(&sa.token, "/api/v1/crm/contacts", json!({"first_name": loner}))
+        .await;
+    assert_eq!(r.status, 201, "{}", r.text());
+
+    let r = app
+        .get(&sa.token, &format!("/api/v1/crm/contacts?q={first}"))
+        .await;
+    assert_eq!(r.status, 200, "{}", r.text());
+    let rows = r.json();
+    assert_eq!(rows.as_array().unwrap().len(), 1, "{rows}");
+    assert_eq!(rows[0]["organization_id"], json!(org_id));
+    assert_eq!(rows[0]["organization"], json!({"id": org_id, "name": org_name}));
+
+    let r = app
+        .get(&sa.token, &format!("/api/v1/crm/contacts?q={loner}"))
+        .await;
+    assert_eq!(r.json()[0]["organization"], json!(null));
+}

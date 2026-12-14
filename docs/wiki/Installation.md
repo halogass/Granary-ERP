@@ -10,6 +10,16 @@ This page takes you from an empty Linux server to a running Granary that you can
 person who runs the server. Granary runs as a set of Docker containers started by Docker Compose, with Nginx on
 the host in front of them. When you finish here, continue with [First Steps](First-Steps).
 
+> **One command.** On a Linux server with Docker, this sets up the latest release in `./granary` with fresh
+> secrets, asks local trial or domain and the admin's email, and starts it:
+>
+> ```bash
+> curl -fsSL https://raw.githubusercontent.com/halogass/Granary-ERP/main/install.sh | sh
+> ```
+>
+> On a domain it prints the Nginx and HTTPS steps at the end. The rest of this page is the same setup done by
+> hand, with every option explained.
+
 ---
 
 ## Requirements
@@ -23,7 +33,8 @@ the host in front of them. When you finish here, continue with [First Steps](Fir
 | Disk | 20 GB | 50 GB SSD |
 | OS | A current Linux with Docker | Ubuntu 22.04 LTS or later, or Debian 12 |
 
-The images are prebuilt for each release (`ghcr.io/halogass/granary-*`, x86-64), so the server does not compile
+The images are prebuilt for each release (`ghcr.io/halogass/granary-*`, also on Docker Hub as `granaryerp/granary-*`;
+x86-64), so the server does not compile
 anything. Only [building from source](#building-from-source) needs more: about **8 GB of RAM and 10 GB of disk**
 for the Rust build cache.
 
@@ -71,7 +82,7 @@ the storage.
 ```bash
 git clone https://github.com/halogass/Granary-ERP.git granary
 cd granary
-git checkout v1.0.2        # the release you run; GRANARY_VERSION in .env matches it
+git checkout v1.0.3        # the release you run; GRANARY_VERSION in .env matches it
 cp .env.example .env
 ```
 

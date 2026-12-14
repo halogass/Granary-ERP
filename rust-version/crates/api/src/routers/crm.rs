@@ -893,15 +893,43 @@ pub async fn list_contacts(
         .push(" OFFSET ")
         .push_bind(q.offset);
     let rows: Vec<Contact> = qb.build_query_as().fetch_all(&mut *conn).await?;
+    // The list shows each contact's organization by name, so look the names up in one query.
+    let org_ids: Vec<Uuid> = rows
+        .iter()
+        .filter_map(|c| c.organization_id)
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .collect();
+    let org_names: std::collections::HashMap<Uuid, String> = if org_ids.is_empty() {
+        Default::default()
+    } else {
+        sqlx::query_as::<_, (Uuid, String)>(
+            "SELECT id, name FROM organizations WHERE id = ANY($1) AND is_deleted = false",
+        )
+        .bind(&org_ids)
+        .fetch_all(&mut *conn)
+        .await?
+        .into_iter()
+        .collect()
+    };
     let out: Vec<Value> = rows
         .iter()
         .map(|c| {
+            let organization = c
+                .organization_id
+                .and_then(|id| {
+                    org_names
+                        .get(&id)
+                        .map(|name| json!({"id": id.to_string(), "name": name}))
+                })
+                .unwrap_or(Value::Null);
             json!({
                 "id": c.id.to_string(), "first_name": c.first_name, "last_name": s(&c.last_name),
                 "full_name": full_name(&c.first_name, c.last_name.as_deref()),
                 "email": s(&c.email), "phone": s(&c.phone), "whatsapp": s(&c.whatsapp),
                 "position": s(&c.position), "department": s(&c.department),
                 "organization_id": uid(c.organization_id),
+                "organization": organization,
             })
         })
         .collect();

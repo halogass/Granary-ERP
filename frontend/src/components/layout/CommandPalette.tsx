@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Command } from "cmdk";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Clock, CornerDownLeft, FileText, Monitor, Moon, Search, Settings, Sparkles, Sun } from "lucide-react";
+import { Building2, Clock, CornerDownLeft, FileText, Handshake, Monitor, Moon, Search, Settings, Sparkles, Sun, Target, User } from "lucide-react";
+import { crmApi } from "@/lib/api";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useTheme } from "@/lib/theme";
 import { recentRecords, recordListPath, rememberRecord, type RecentRecord } from "@/lib/recent";
@@ -37,6 +38,57 @@ function useRecordTracking() {
   }, [pathname]);
 }
 
+/**
+ * Stricter than cmdk's default fuzzy score, which matched letters scattered anywhere ("hos" found
+ * "Hide offline status"). Every word typed must start a word of the item. Records found by the server
+ * already matched there, so they always pass.
+ */
+export function paletteFilter(value: string, search: string, keywords?: string[]): number {
+  if (value.startsWith(RECORD_PREFIX)) return 1;
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return 1;
+  const hay = `${value} ${(keywords ?? []).join(" ")}`.toLowerCase();
+  const starts = (w: string) => {
+    for (let i = hay.indexOf(w); i !== -1; i = hay.indexOf(w, i + 1)) {
+      if (i === 0 || !/[\p{L}\p{N}]/u.test(hay[i - 1])) return i;
+    }
+    return -1;
+  };
+  let first = Infinity;
+  for (const w of words) {
+    const at = starts(w);
+    if (at < 0) return 0;
+    first = Math.min(first, at);
+  }
+  // Earlier hits rank first: the label leads the value, the trail and path come after.
+  return 1 / (1 + first / 20);
+}
+
+const RECORD_PREFIX = "record:";
+
+type FoundRecord = { href: string; title: string; kind: string; icon: typeof User };
+type Row = Record<string, unknown>;
+const rowsOf = (data: unknown): Row[] =>
+  Array.isArray(data) ? data as Row[] : Array.isArray((data as { items?: unknown })?.items) ? (data as { items: Row[] }).items : [];
+const text = (v: unknown) => (typeof v === "string" ? v : "");
+
+/** Contacts, organizations, leads and deals whose name matches, from the server (each list honours ?q=). */
+async function findRecords(q: string): Promise<FoundRecord[]> {
+  const params = { q, limit: 5 };
+  const kinds: [Promise<{ data: unknown }>, (r: Row) => FoundRecord][] = [
+    [crmApi.listContacts(params), (r) => ({ href: `/crm/contacts/${text(r.id)}`, kind: "Contact", icon: User,
+      title: text(r.full_name) || `${text(r.first_name)} ${text(r.last_name)}`.trim() })],
+    [crmApi.listOrgs(params), (r) => ({ href: `/crm/organizations/${text(r.id)}`, kind: "Organization", icon: Building2, title: text(r.name) })],
+    [crmApi.listLeads(params), (r) => ({ href: `/crm/leads/${text(r.id)}`, kind: "Lead", icon: Target,
+      title: [text(r.title), text(r.organization_name)].filter(Boolean).join(" · ") })],
+    [crmApi.listDeals(params), (r) => ({ href: `/crm/deals/${text(r.id)}`, kind: "Deal", icon: Handshake,
+      title: [text(r.title), text(r.organization_name)].filter(Boolean).join(" · ") })],
+  ];
+  const lists = await Promise.all(kinds.map(([p, map]) =>
+    p.then((r) => rowsOf(r.data).slice(0, 5).map(map)).catch(() => [] as FoundRecord[])));
+  return lists.flat().filter((r) => r.title && !r.href.endsWith("/"));
+}
+
 const itemClass =
   "flex min-h-11 cursor-pointer select-none items-center gap-3 rounded-lg px-3 text-sm text-fg md:min-h-9 " +
   "data-[selected=true]:bg-surface-2 data-[disabled=true]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
@@ -52,6 +104,7 @@ export default function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [recent, setRecent] = useState<RecentRecord[]>([]);
+  const [found, setFound] = useState<FoundRecord[]>([]);
 
   useRecordTracking();
 
@@ -71,6 +124,15 @@ export default function CommandPalette() {
   useEffect(() => {
     if (open) { setRecent(recentRecords()); setQuery(""); }
   }, [open]);
+
+  // Records by name, a moment after typing stops (no request per keystroke).
+  useEffect(() => {
+    const q = query.trim();
+    if (!open || q.length < 2) { setFound([]); return; }
+    let live = true;
+    const t = setTimeout(() => { findRecords(q).then((r) => { if (live) setFound(r); }); }, 250);
+    return () => { live = false; clearTimeout(t); };
+  }, [query, open]);
 
   const pages = useMemo(() => {
     const seen = new Set<string>();
@@ -101,7 +163,7 @@ export default function CommandPalette() {
         <DialogPrimitive.Content aria-describedby={undefined}
           className="fixed left-1/2 top-3 z-[70] md:top-[12vh] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-lg border border-line bg-surface-raised text-fg shadow-pop focus:outline-none">
           <DialogPrimitive.Title className="sr-only">Go to</DialogPrimitive.Title>
-          <Command label="Go to a page, record or setting" loop>
+          <Command label="Go to a page, record or setting" loop filter={paletteFilter}>
             <div className="flex items-center gap-2 border-b border-line px-3">
               <Search className="size-4 shrink-0 text-fg-subtle" aria-hidden />
               <Command.Input value={query} onValueChange={setQuery} placeholder="Go to a page, record or setting"
@@ -118,6 +180,18 @@ export default function CommandPalette() {
                   {recent.map((r) => (
                     <Command.Item key={r.href} value={`recent ${r.title} ${r.kind} ${r.href}`} onSelect={() => go(r.href)} className={itemClass}>
                       <Clock className="text-fg-subtle" aria-hidden />
+                      <span className="min-w-0 flex-1 truncate">{r.title}</span>
+                      <span className="shrink-0 text-xs text-fg-muted">{r.kind}</span>
+                    </Command.Item>
+                  ))}
+                </Command.Group>
+              )}
+
+              {found.length > 0 && (
+                <Command.Group heading="Records" className={groupClass}>
+                  {found.map((r) => (
+                    <Command.Item key={r.href} value={`${RECORD_PREFIX}${r.href} ${r.title}`} onSelect={() => go(r.href)} className={itemClass}>
+                      <r.icon className="text-fg-subtle" aria-hidden />
                       <span className="min-w-0 flex-1 truncate">{r.title}</span>
                       <span className="shrink-0 text-xs text-fg-muted">{r.kind}</span>
                     </Command.Item>

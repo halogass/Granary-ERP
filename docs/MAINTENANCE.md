@@ -52,7 +52,7 @@ Volume names carry the Compose project name as a prefix; check them with `docker
 ## Updating the application
 
 ```bash
-git fetch --tags && git checkout v1.0.2   # the new release; set GRANARY_VERSION in .env to match
+git fetch --tags && git checkout v1.0.3   # the new release; set GRANARY_VERSION in .env to match
 docker compose pull                        # or `docker compose build` if you build from source
 docker compose up -d
 ```

@@ -1,6 +1,7 @@
 name: Images
 
-# Builds every Granary image (docker-bake.hcl) and pushes it to ghcr.io/halogass/granary-* on a release tag.
+# Builds every Granary image (docker-bake.hcl) and pushes it to ghcr.io/halogass/granary-* on a release tag, and to
+# Docker Hub (docker.io/granaryerp/granary-*) when the repo has the DOCKERHUB_USERNAME and DOCKERHUB_TOKEN secrets.
 # Run it by hand (Actions > Images > Run workflow) to check that everything builds; a manual run pushes nothing.
 
 on:
@@ -21,6 +22,9 @@ jobs:
     name: Build and publish images
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    env:
+      # Secrets can't be tested in `if:`; an empty value here means "no Docker Hub" (forks, or before it is set up).
+      HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
       - uses: actions/checkout@v4
       - name: Free disk space
@@ -49,10 +53,17 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Sign in to Docker Hub
+        if: steps.v.outputs.push == 'true' && env.HUB_USER != ''
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Build (and push on a tag)
         env:
           VERSION: ${{ steps.v.outputs.version }}
           EXTRA_TAGS: ${{ steps.v.outputs.extra }}
+          MIRRORS: ${{ env.HUB_USER != '' && 'docker.io/granaryerp' || '' }}
           CARGO_BUILD_JOBS: "4"
         run: |
           if [ "${{ steps.v.outputs.push }}" = "true" ]; then out="--push"; else out="--set=*.output=type=cacheonly"; fi

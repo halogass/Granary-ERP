@@ -1,7 +1,7 @@
 # Every Granary image in one build: `docker buildx bake -f docker-bake.hcl` (all) or `... -f docker-bake.hcl api pdf`.
 # (Name the file: without -f, bake also merges the services of docker-compose.yml.) The Rust targets share one
 # compile stage, so the workspace is built once for all of them. CI (.github/workflows/images.yml) runs this on
-# each release tag and pushes to ghcr.io/halogass/granary-*.
+# each release tag and pushes to ghcr.io/halogass/granary-* and docker.io/granaryerp/granary-*.
 
 variable "REGISTRY" {
   default = "ghcr.io/halogass"
@@ -9,6 +9,12 @@ variable "REGISTRY" {
 
 variable "VERSION" {
   default = "dev"
+}
+
+# More registries that get the same tags, comma separated (CI sets "docker.io/granaryerp" when the Docker Hub
+# secrets exist).
+variable "MIRRORS" {
+  default = ""
 }
 
 # Extra tags besides VERSION, comma separated (CI sets "1.2,latest" for 1.2.3).
@@ -22,10 +28,12 @@ variable "CARGO_BUILD_JOBS" {
 
 function "tags" {
   params = [name]
-  result = concat(
-    ["${REGISTRY}/granary-${name}:${VERSION}"],
-    [for t in compact(split(",", EXTRA_TAGS)) : "${REGISTRY}/granary-${name}:${t}"]
-  )
+  result = flatten([
+    for r in concat([REGISTRY], compact(split(",", MIRRORS))) : concat(
+      ["${r}/granary-${name}:${VERSION}"],
+      [for t in compact(split(",", EXTRA_TAGS)) : "${r}/granary-${name}:${t}"]
+    )
+  ])
 }
 
 function "labels" {

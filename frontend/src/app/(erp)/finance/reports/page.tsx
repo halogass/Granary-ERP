@@ -34,6 +34,8 @@ const fmt = (n: number, cur?: string) => {
 const fmtNum = (n: number) =>
   new Intl.NumberFormat("en-US", digits(functionalCode || "USD")).format(n);
 
+const AR_BUCKETS = ["current", "1_30_days", "31_60_days", "61_90_days", "over_90_days"];
+
 type ArItem = { id: string; number: string; customer_name: string; currency: string; amount_due: number; due_date: string | null; days_overdue: number };
 type TbLine = { code: string; name: string; category: string; total_debit: number; total_credit: number; balance: number };
 type GlLine = { date: string; entry_number: string; narration: string; description: string | null; debit: number; credit: number; balance: number };
@@ -86,6 +88,7 @@ export default function ReportsPage() {
   } | null>(null);
 
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   // AR aging is commercial invoices (what the ledger's AR holds); proformas are payment requests.
   const [includeProforma, setIncludeProforma] = useState(false);
 
@@ -102,24 +105,43 @@ export default function ReportsPage() {
 
   const loadReport = useCallback(async () => {
     setLoading(true);
+    setFailed(false);
+    // An answer without the report's sections (empty body, error page, older server) shows "no data", not a crash.
+    const has = (d: unknown, keys: string[]) =>
+      !!d && typeof d === "object" && keys.every(k => k in (d as Record<string, unknown>));
+    const arrays = (d: unknown, keys: string[]) =>
+      has(d, keys) && keys.every(k => Array.isArray((d as Record<string, unknown>)[k]));
+    const bucket = (d: unknown, k: string) => {
+      const b = (d as Record<string, unknown>)[k];
+      return has(b, ["items"]) && Array.isArray((b as { items: unknown }).items);
+    };
     try {
       if (tab === "pl") {
         const res = await financeApi.getProfitAndLoss({ date_from: dateFrom, date_to: dateTo });
-        setPl(res.data);
+        setPl(arrays(res.data, ["revenue", "expenses"]) ? res.data : null);
       } else if (tab === "balance_sheet") {
         const res = await financeApi.getBalanceSheet({ as_of: asOf });
-        setBs(res.data);
+        setBs(arrays(res.data, ["assets", "liabilities", "equity"]) ? res.data : null);
       } else if (tab === "trial_balance") {
         const res = await financeApi.getTrialBalance({ date_from: dateFrom, date_to: dateTo });
-        setTb(res.data);
+        setTb(arrays(res.data, ["lines"]) ? res.data : null);
       } else if (tab === "aged_ar") {
         const res = await financeApi.getAgedReceivables({ as_of: asOf, include_proforma: includeProforma });
-        setAr(res.data);
+        const ok = has(res.data, AR_BUCKETS) && AR_BUCKETS.every(k => bucket(res.data, k));
+        setAr(ok ? res.data : null);
       } else if (tab === "gl" && selectedAccount) {
         const res = await financeApi.getGeneralLedger(selectedAccount, { date_from: dateFrom, date_to: dateTo });
-        setGl(res.data);
+        setGl(has(res.data, ["account"]) && arrays(res.data, ["lines"]) ? res.data : null);
       }
-    } catch { /* silent */ } finally { setLoading(false); }
+    } catch {
+      // Don't leave the previous period's figures on screen as if they were this one's.
+      if (tab === "pl") setPl(null);
+      else if (tab === "balance_sheet") setBs(null);
+      else if (tab === "trial_balance") setTb(null);
+      else if (tab === "aged_ar") setAr(null);
+      else if (tab === "gl") setGl(null);
+      setFailed(true);
+    } finally { setLoading(false); }
   }, [tab, dateFrom, dateTo, asOf, selectedAccount, includeProforma]);
 
   useEffect(() => { loadReport(); }, [loadReport]);
@@ -386,16 +408,19 @@ export default function ReportsPage() {
                 <DataTable label="General ledger" columns={glColumns} data={gl.lines} maxHeight="500px"
                   empty={{ title: "No transactions in this period", compact: true }} />
               </Card>
-            ) : (
+            ) : !selectedAccount ? (
               <Card>
                 <EmptyState icon={BookOpen} title="Select an account to view its general ledger" />
               </Card>
-            )
+            ) : null
           )}
 
-          {!pl && tab === "pl" && !loading && (
+          {!loading && ((tab === "pl" && !pl) || (tab === "balance_sheet" && !bs) || (tab === "trial_balance" && !tb)
+            || (tab === "aged_ar" && !ar) || (tab === "gl" && !!selectedAccount && !gl)) && (
             <Card>
-              <EmptyState icon={BarChart3} title="No data" description="Post journal entries to see reports." />
+              {failed
+                ? <EmptyState icon={AlertCircle} title="Could not load this report" description="Check your connection and try again." />
+                : <EmptyState icon={BarChart3} title="No data" description="Post journal entries to see reports." />}
             </Card>
           )}
         </>

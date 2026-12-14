@@ -78,7 +78,7 @@ After a restore, run the [duplicate checks](#duplicate-checks) to confirm the da
 2. Get the new version: check out its tag, set `GRANARY_VERSION` in `.env` to it, and pull the images:
 
    ```bash
-   git fetch --tags && git checkout v1.0.2   # the new release
+   git fetch --tags && git checkout v1.0.3   # the new release
    docker compose pull
    docker compose up -d
    docker compose logs -f backend            # watch until "listening"

@@ -1,4 +1,5 @@
-# Granary's own images are published to GitHub's registry on every release: ghcr.io/halogass/granary-<name>.
+# Granary's own images are published on every release to GitHub's registry, ghcr.io/halogass/granary-<name>, and to
+# Docker Hub, docker.io/granaryerp/granary-<name>. GRANARY_REGISTRY in .env picks one (default: GitHub's).
 # GRANARY_VERSION in .env picks the release (default: latest). A plain `docker compose up -d` pulls what is missing;
 # `docker compose pull && docker compose up -d` upgrades.
 #
@@ -108,7 +109,7 @@ services:
   # ─── Backend (Rust: granary-api) ───────────────────────────────────────────────
   backend:
     build: *rust-api-build
-    image: ghcr.io/halogass/granary-api:${GRANARY_VERSION:-latest}
+    image: ${GRANARY_REGISTRY:-ghcr.io/halogass}/granary-api:${GRANARY_VERSION:-latest}
     pull_policy: missing
     restart: unless-stopped
     depends_on:
@@ -138,7 +139,7 @@ services:
   # ─── Worker (Rust: granary-worker; queue = a Redis list) ───────
   worker:
     build: *rust-api-build
-    image: ghcr.io/halogass/granary-api:${GRANARY_VERSION:-latest}
+    image: ${GRANARY_REGISTRY:-ghcr.io/halogass}/granary-api:${GRANARY_VERSION:-latest}
     pull_policy: missing
     restart: unless-stopped
     depends_on:
@@ -151,7 +152,7 @@ services:
   # ─── Beat (Rust: granary-worker beat, the job schedule) ────────────────
   beat:
     build: *rust-api-build
-    image: ghcr.io/halogass/granary-api:${GRANARY_VERSION:-latest}
+    image: ${GRANARY_REGISTRY:-ghcr.io/halogass}/granary-api:${GRANARY_VERSION:-latest}
     pull_policy: missing
     restart: unless-stopped
     depends_on:
@@ -178,7 +179,7 @@ services:
       context: ./rust-version
       dockerfile: Dockerfile
       target: research
-    image: ghcr.io/halogass/granary-research:${GRANARY_VERSION:-latest}
+    image: ${GRANARY_REGISTRY:-ghcr.io/halogass}/granary-research:${GRANARY_VERSION:-latest}
     pull_policy: missing
     restart: unless-stopped
     environment:
@@ -195,7 +196,7 @@ services:
     build:
       context: ./services/stt
       dockerfile: Dockerfile
-    image: ghcr.io/halogass/granary-stt:${GRANARY_VERSION:-latest}
+    image: ${GRANARY_REGISTRY:-ghcr.io/halogass}/granary-stt:${GRANARY_VERSION:-latest}
     pull_policy: missing
     restart: unless-stopped
     environment:
@@ -215,7 +216,7 @@ services:
       context: ./rust-version
       dockerfile: Dockerfile
       target: pdf
-    image: ghcr.io/halogass/granary-pdf:${GRANARY_VERSION:-latest}
+    image: ${GRANARY_REGISTRY:-ghcr.io/halogass}/granary-pdf:${GRANARY_VERSION:-latest}
     pull_policy: missing
     restart: unless-stopped
     # No host port — backend reaches it at PDF_SERVICE_URL over the Docker network
@@ -235,7 +236,7 @@ services:
       context: ./rust-version
       dockerfile: Dockerfile
       target: face
-    image: ghcr.io/halogass/granary-face:${GRANARY_VERSION:-latest}
+    image: ${GRANARY_REGISTRY:-ghcr.io/halogass}/granary-face:${GRANARY_VERSION:-latest}
     pull_policy: missing
     restart: unless-stopped
     # No host port — backend reaches it at FACE_SERVICE_URL; browsers get the engine only through the backend
@@ -252,7 +253,7 @@ services:
       context: ./rust-version
       dockerfile: Dockerfile
       target: signal
-    image: ghcr.io/halogass/granary-signal:${GRANARY_VERSION:-latest}
+    image: ${GRANARY_REGISTRY:-ghcr.io/halogass}/granary-signal:${GRANARY_VERSION:-latest}
     pull_policy: missing
     restart: unless-stopped
     ports:
@@ -291,7 +292,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    image: ghcr.io/halogass/granary-frontend:${GRANARY_VERSION:-latest}
+    image: ${GRANARY_REGISTRY:-ghcr.io/halogass}/granary-frontend:${GRANARY_VERSION:-latest}
     pull_policy: missing
     restart: unless-stopped
     depends_on:

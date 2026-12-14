@@ -330,7 +330,7 @@ The `api` build stage uses `CARGO_BUILD_JOBS=2` to keep memory low; with more RA
 **Take a database backup first** ([Maintenance → Database backups](MAINTENANCE.md#database-backups)).
 
 ```bash
-git fetch --tags && git checkout v1.0.2  # the new release; set GRANARY_VERSION in .env to match
+git fetch --tags && git checkout v1.0.3  # the new release; set GRANARY_VERSION in .env to match
 docker compose pull                       # or `docker compose build` if you build from source
 docker compose up -d
 docker compose logs -f backend            # watch for errors until "listening"

@@ -113,10 +113,28 @@ More in [Architecture](docs/ARCHITECTURE.md).
 
 ## Quick start
 
-You need Docker with the Compose plugin. Building the Rust images needs about 8 GB of RAM and 10 GB of disk.
+You need a Linux machine with Docker and the Compose plugin (4 GB of RAM at least, 8 GB recommended). One command
+sets up the latest release:
 
 ```bash
-git clone <your-repo-url> granary
+curl -fsSL https://raw.githubusercontent.com/halogass/Granary-ERP/main/install.sh | sh
+```
+
+It creates `./granary` with the Compose file and a `.env` that has a fresh random value for every secret, asks
+whether this is a local trial or your domain and for the admin's email, then pulls the prebuilt images and starts
+them. At the end it prints the address, the admin's email and a generated password. On a domain, it also prints
+the Nginx and HTTPS steps. [Read the script](install.sh) first if you like; it only writes into `./granary`.
+
+The images are on GitHub's registry (`ghcr.io/halogass/granary-*`) and on Docker Hub (`granaryerp/granary-*`); set
+`GRANARY_REGISTRY=docker.io/granaryerp` in `.env` to pull from Docker Hub.
+
+### Manual setup
+
+To set it up by hand from a clone (or to build the images from source, which needs about 8 GB of RAM and 10 GB of
+disk):
+
+```bash
+git clone https://github.com/halogass/Granary-ERP.git granary
 cd granary
 cp .env.example .env
 ```

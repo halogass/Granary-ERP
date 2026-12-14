@@ -3,6 +3,24 @@
 All notable changes to Granary are listed here. Granary follows [Semantic Versioning](https://semver.org/): from
 1.0.0 on, every upgrade keeps your data (database changes always ship as migrations).
 
+## 1.0.3 (unreleased)
+
+### Added
+- **One-command install.** `curl -fsSL https://raw.githubusercontent.com/halogass/Granary-ERP/main/install.sh | sh`
+  sets up the latest release in `./granary`: the Compose file, a `.env` with a fresh random value for every secret,
+  local trial or your domain, the first admin. It pulls the prebuilt images and starts them; no clone, no build.
+- **Docker Hub.** Each release also publishes its images to Docker Hub (`granaryerp/granary-api`, `-pdf`, `-face`,
+  `-signal`, `-research`, `-frontend`, `-stt`). `GRANARY_REGISTRY=docker.io/granaryerp` in `.env` pulls from there.
+- The search box (Ctrl K) finds contacts, organizations, leads and deals by name.
+
+### Fixed
+- Contacts list: the Organization column was always empty and the "No organization" filter matched every contact.
+  The list now carries each contact's organization name.
+- Finance reports: an empty or incomplete answer from the server showed "Application error" instead of "No data",
+  and a failed load left the previous period's figures on screen. Both now show a clear message.
+- The search box matched letters scattered across words ("hos" found "Hide offline status"). Every word typed now
+  has to start a word of the result.
+
 ## 1.0.2 (2026-11-21)
 
 ### Added
