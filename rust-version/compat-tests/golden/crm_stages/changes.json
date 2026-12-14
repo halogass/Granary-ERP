@@ -29,7 +29,7 @@
      "created_by_id": null,
      "custom": "{\"segment\": \"Enterprise\"}",
      "deal_number": null,
-     "expected_close_date": "2026-12-01"
+     "expected_close_date": "2099-12-01"
     }
    ],
    "events": [
@@ -86,7 +86,7 @@
      "created_by_id": null,
      "custom": "{\"segment\": \"Enterprise\"}",
      "deal_number": null,
-     "expected_close_date": "2026-12-01"
+     "expected_close_date": "2099-12-01"
     }
    ],
    "events": [],
@@ -131,7 +131,7 @@
      "created_by_id": null,
      "custom": "{\"segment\": \"Enterprise\"}",
      "deal_number": null,
-     "expected_close_date": "2026-12-01"
+     "expected_close_date": "2099-12-01"
     }
    ],
    "events": [
@@ -204,7 +204,7 @@
      "created_by_id": null,
      "custom": "{\"segment\": \"Enterprise\"}",
      "deal_number": null,
-     "expected_close_date": "2026-12-01"
+     "expected_close_date": "2099-12-01"
     }
    ],
    "events": [
@@ -261,7 +261,7 @@
      "created_by_id": null,
      "custom": "{\"segment\": \"Enterprise\"}",
      "deal_number": null,
-     "expected_close_date": "2026-12-01"
+     "expected_close_date": "2099-12-01"
     }
    ],
    "events": [],
@@ -303,7 +303,7 @@
      "created_by_id": null,
      "custom": "{\"segment\": \"Enterprise\"}",
      "deal_number": null,
-     "expected_close_date": "2026-12-01"
+     "expected_close_date": "2099-12-01"
     }
    ],
    "events": [],
@@ -342,7 +342,7 @@
      "created_by_id": null,
      "custom": "{\"segment\": \"Enterprise\"}",
      "deal_number": null,
-     "expected_close_date": "2026-12-01"
+     "expected_close_date": "2099-12-01"
     }
    ],
    "events": [],
@@ -382,7 +382,7 @@
      "created_by_id": null,
      "custom": "{\"segment\": \"Enterprise\"}",
      "deal_number": null,
-     "expected_close_date": "2026-12-01"
+     "expected_close_date": "2099-12-01"
     }
    ],
    "events": [
@@ -439,7 +439,7 @@
      "created_by_id": null,
      "custom": "{\"segment\": \"Enterprise\"}",
      "deal_number": null,
-     "expected_close_date": "2026-12-01"
+     "expected_close_date": "2099-12-01"
     }
    ],
    "events": [
