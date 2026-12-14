@@ -3,7 +3,7 @@
 All notable changes to Granary are listed here. Granary follows [Semantic Versioning](https://semver.org/): from
 1.0.0 on, every upgrade keeps your data (database changes always ship as migrations).
 
-## 1.0.3 (unreleased)
+## 1.0.3 (2026-12-14)
 
 ### Added
 - **One-command install.** `curl -fsSL https://raw.githubusercontent.com/halogass/Granary-ERP/main/install.sh | sh`
